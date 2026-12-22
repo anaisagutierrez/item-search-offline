@@ -127,7 +127,7 @@ function getProducts() {
         // Assign unique 'id' to each product if not already present
         // This mimics Firebase's push ID, essential for showProductDetails
         const productList = data.map((product, index) => ({
-          id: product.ITEM || `unique-id-${index}`, // Use ITEM as ID if available, otherwise generate
+          id: `row-${index}`, // unique per row (US items can repeat the same ITEM with different shipments)
           ...product
         }));
 
@@ -180,6 +180,15 @@ function renderProducts(product) {
             productDESCRIPTIONElement.classList.add('product-description');
             productDESCRIPTIONElement.textContent = product.DESCRIPTION;
             productItem.appendChild(productDESCRIPTIONElement);
+    }
+
+    // Shipment line for US / import items
+    const ship = getShipInfo(product);
+    if (ship) {
+        const shipEl = document.createElement('span');
+        shipEl.classList.add('product-shipped');
+        shipEl.textContent = ship.text;
+        productItem.appendChild(shipEl);
     }
 
      // Display Sell Price (assuming 'SELL PRICE' is the key)
@@ -253,6 +262,13 @@ function renderProducts(product) {
 
 function hideLoadingIndicator() {
   loadingIndicatorElement.classList.add('hidden');
+}
+
+// US / import items: one line per shipment, note "SHIPPED yyyy-mm-dd | RECEIPT nnn | COSTCO"
+function getShipInfo(product) {
+  const c = String(product["comments "] || product["Column1"] || '');
+  const m = c.match(/SHIPPED\s+(\d{4}-\d{2}-\d{2})/i);
+  return m ? { date: m[1], text: c.trim() } : null;
 }
 
 // Comment / price-change note. Great Deals keeps it in "comments ", Last Chance in "Column1".
@@ -358,7 +374,12 @@ function hideProductDetails() {
               } else if (!aIsExactMatch && bIsExactMatch) {
                   return 1; // 'b' comes first (exact match)
               } else {
-                  // If neither or both are exact matches, sort by Description
+                  // Shipments (US / import items) first, newest date first
+                  const shipA = getShipInfo(a), shipB = getShipInfo(b);
+                  if (shipA && shipB) return shipB.date.localeCompare(shipA.date) || descriptionA.localeCompare(descriptionB);
+                  if (shipA && !shipB) return -1;
+                  if (!shipA && shipB) return 1;
+                  // Otherwise sort by Description
                   return descriptionA.localeCompare(descriptionB);
               }
           });

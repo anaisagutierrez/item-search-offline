@@ -742,3 +742,12 @@ h1 {
     }
 }
 
+
+/* Shipment line for US / import items */
+.product-shipped {
+  display: block;
+  font-size: 0.85em;
+  font-weight: bold;
+  color: #b45309;
+  margin-top: 2px;
+}
