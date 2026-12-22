@@ -255,6 +255,21 @@ function hideLoadingIndicator() {
   loadingIndicatorElement.classList.add('hidden');
 }
 
+// Comment / price-change note. Great Deals keeps it in "comments ", Last Chance in "Column1".
+function formatComment(product) {
+  let c = product["comments "];
+  if (c === undefined || c === null || String(c).trim() === '' || String(c).trim() === '...') c = product["Column1"];
+  if (c === undefined || c === null || String(c).trim() === '' || String(c).trim() === '...') return 'N/A';
+  c = String(c).trim();
+  const m = c.match(/BEFORE\s*(?:WAS)?\s*:?\s*\$?\s*([0-9][0-9,]*(?:\.[0-9]+)?)/i);
+  const now = product['SELL PRICE'];
+  if (m && /PRICE\s*CHANG/i.test(c) && now !== undefined && now !== null) {
+    const before = parseFloat(m[1].replace(/,/g, ''));
+    if (!isNaN(before)) return `PRICE CHANGED: BEFORE $${before.toFixed(2)} \u2192 NOW $${parseFloat(now).toFixed(2)}`;
+  }
+  return c;
+}
+
 // Function to display product details in the modal
 function showProductDetails(id) {
   const product = allProductsData.find(p => String(p.id) === String(id)); // Ensure string comparison
@@ -266,7 +281,7 @@ function showProductDetails(id) {
     detailSellPrice.textContent = `$${(product['SELL PRICE'] !== undefined && product['SELL PRICE'] !== null) ? parseFloat(product['SELL PRICE']).toFixed(2) : 'N/A'}`;
     detailSalvageCostPercent.textContent = product["SALVAGE %"] !== undefined ? `${parseFloat(product["SALVAGE %"])}%` : 'N/A'; 
     detailGreatDealCostElement.textContent = `$${(product['GREAT DEALS PRICE COST'] !== undefined && product['GREAT DEALS PRICE COST'] !== null) ? parseFloat(product['GREAT DEALS PRICE COST']).toFixed(2) : 'N/A'}`;
-    detailComments.textContent = product["comments "] || 'N/A'; 
+    detailComments.textContent = formatComment(product); 
 
     // Populate dynamic category prices, ensuring they exist and are formatted
     detailCategory10.textContent = `$${(product['GREAT PRICE WITH 10% FROM COSTCO'] !== undefined && product['GREAT PRICE WITH 10% FROM COSTCO'] !== null) ? parseFloat(product['GREAT PRICE WITH 10% FROM COSTCO']).toFixed(2) : 'N/A'}`;
